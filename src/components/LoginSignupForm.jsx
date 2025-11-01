@@ -92,7 +92,7 @@ const LoginSignupForm = () => {
         <form onSubmit={verifyOtp}>
             <input
                 type="tel"
-                placeholder="Enter 4-digit OTP (e.g., 1234)"
+                placeholder="Enter 4-digit OTP"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 maxLength="4"
