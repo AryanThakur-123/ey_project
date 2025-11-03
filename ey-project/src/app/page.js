@@ -1,0 +1,10 @@
+import Image from "next/image";
+import LandingPage from "@/components/LandingPage.jsx";
+
+export default function Home() {
+  return (
+    <>
+      <LandingPage />
+    </>
+  );
+}

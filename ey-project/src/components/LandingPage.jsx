@@ -1,7 +1,8 @@
-import { useNavigate } from "react-router-dom";
+"use client";
+import {useRouter} from "next/navigation";
 
 export default function LandingPage() {
-  const navigate = useNavigate();
+  const router = useRouter();
 
   return (
     <div className="text-white text-center space-y-6">
@@ -13,7 +14,7 @@ export default function LandingPage() {
 
       <div className="flex justify-center gap-6 mt-10">
         <button
-          onClick={() => navigate("/login")}
+          onClick={() => router.push("/login")}
           className="bg-white/20 backdrop-blur-sm px-8 py-3 rounded-full border border-white hover:bg-white/40 transition"
         >
           LOGIN
