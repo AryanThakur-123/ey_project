@@ -1,3 +1,9 @@
+from langchain_community.document_loaders import PyPDFLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores import FAISS
+from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain.chains import RetrievalQA
+from langchain_community.llms import HuggingFaceHub
 import re
 from PyPDF2 import PdfReader
 import os
@@ -9,6 +15,13 @@ class VerificationAgent:
     def __init__(self, database_service):
         self.agent_name = "Verification Agent"
         self.db = database_service
+        self.embeddings = HuggingFaceEmbeddings(
+            model_name="sentence-transformers/all-MiniLM-L6-v2"
+        )
+        self.llm = HuggingFaceHub(
+            repo_id="google/flan-t5-large",
+            model_kwargs={"temperature": 0.3, "max_length": 256}
+        )
     
     def extract_text_from_pdf(self, filepath):
         """Extract text from PDF document"""
@@ -28,6 +41,39 @@ class VerificationAgent:
             return text, None
         except Exception as e:
             return None, f"Error reading PDF: {str(e)}"
+            
+    def semantic_document_query(self, filepath, query):
+        """
+        RAG-based semantic document retrieval
+        """
+    
+        try:
+            loader = PyPDFLoader(filepath)
+            documents = loader.load()
+    
+            splitter = RecursiveCharacterTextSplitter(
+                chunk_size=500,
+                chunk_overlap=50
+            )
+    
+            docs = splitter.split_documents(documents)
+    
+            # Create vector DB
+            db = FAISS.from_documents(docs, self.embeddings)
+    
+            retriever = db.as_retriever()
+    
+            qa_chain = RetrievalQA.from_chain_type(
+                llm=self.llm,
+                retriever=retriever
+            )
+    
+            result = qa_chain.run(query)
+    
+            return result
+    
+        except Exception as e:
+            return f"RAG Error: {str(e)}"
     
     def extract_pan_number(self, text):
         """Extract PAN number using regex pattern"""
@@ -81,6 +127,13 @@ class VerificationAgent:
                 "⚠️ PAN number not found in document. Please upload a clear PAN card PDF.\n"
                 f"Extracted text preview: {text[:200]}..."
             ), False
+
+        semantic_pan = self.semantic_document_query(
+            filepath,
+            "What is the PAN number in this document?"
+        )    
+
+        print("Semantic PAN Extraction:", semantic_pan)
         
         # ✅ Get customer data from unified users table
         customer = self.db.get_customer_by_phone(customer_phone)
@@ -133,7 +186,13 @@ class VerificationAgent:
                 "⚠️ Aadhaar number not found in document. Please upload a clear Aadhaar card PDF.\n"
                 f"Extracted text preview: {text[:200]}..."
             ), False
+            
+        semantic_aadhaar = self.semantic_document_query(
+            filepath,
+            "What is the Aadhaar number in this document?"
+        )
         
+        print("Semantic Aadhaar:", semantic_aadhaar)
         # ✅ Get customer data from unified users table
         customer = self.db.get_customer_by_phone(customer_phone)
         
