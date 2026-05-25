@@ -7,6 +7,7 @@ from google.genai import types
 
 from agents.underwriting_agent import UnderwritingAgent
 from agents.sanction_agent import SanctionAgent
+from agents.sales_agent import SalesAgent
 from services.credit_bureau import CreditBureauAPI
 from services.offer_mart import OfferMartService
 from agents.verification_agent import VerificationAgent
@@ -40,6 +41,7 @@ class MasterAgent:
         self.offer_mart = OfferMartService()
 
         # Initialize Worker Agents
+        self.sales_agent = SalesAgent()
         self.verification_agent = VerificationAgent(self.crm)
         self.underwriting_agent = UnderwritingAgent(self.credit_bureau, self.offer_mart)
         self.sanction_agent = SanctionAgent()
